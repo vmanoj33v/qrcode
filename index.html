@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Security Scanner</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.5em;
+        }
+
+        .upload-area {
+            border: 3px dashed #3498db;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            background: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: #2980b9;
+            background: #e8f4fc;
+            transform: translateY(-2px);
+        }
+
+        .upload-area i {
+            font-size: 3em;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+
+        .upload-area h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .upload-area p {
+            color: #7f8c8d;
+            font-size: 0.95em;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-test {
+            background: linear-gradient(135deg, #27ae60, #229954);
+        }
+
+        .btn-test:hover {
+            box-shadow: 0 6px 20px rgba(39, 174, 96, 0.4);
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 25px;
+            border-radius: 12px;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result.safe {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            border: 2px solid #28a745;
+        }
+
+        .result.suspicious {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            border: 2px solid #dc3545;
+        }
+
+        .result.warning {
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            border: 2px solid #ffc107;
+        }
+
+        .risk-meter {
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .risk-level {
+            height: 20px;
+            background: linear-gradient(90deg, #27ae60 0%, #f39c12 50%, #e74c3c 100%);
+            border-radius: 10px;
+            margin: 15px 0;
+            position: relative;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .risk-indicator {
+            position: absolute;
+            top: -8px;
+            width: 36px;
+            height: 36px;
+            background: white;
+            border: 4px solid #2c3e50;
+            border-radius: 50%;
+            transform: translateX(-50%);
+            transition: left 0.8s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .warnings {
+            margin: 20px 0;
+        }
+
+        .warning-item {
+            padding: 12px 16px;
+            margin: 10px 0;
+            background: rgba(255,255,255,0.8);
+            border-radius: 8px;
+            border-left: 5px solid #e74c3c;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .warning-item i {
+            color: #e74c3c;
+            font-size: 1.1em;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .file-info {
+            text-align: center;
+            margin: 15px 0;
+            padding: 10px;
+            background: #e8f4fc;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-safe { color: #27ae60; }
+        .stat-warning { color: #f39c12; }
+        .stat-danger { color: #e74c3c; }
+
+        .test-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .test-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .test-input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .generated-qr {
+            text-align: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        #generatedQR {
+            max-width: 200px;
+            border: 8px solid white;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .history-table th,
+        .history-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .history-table th {
+            background: #34495e;
+            color: white;
+            font-weight: 600;
+        }
+
+        .history-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: white;
+        }
+
+        .status-safe { background: #27ae60; }
+        .status-suspicious { background: #e74c3c; }
+        .status-warning { background: #f39c12; }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 5px solid #dc3545;
+            display: none;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 5px solid #28a745;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-qrcode"></i> QR Security Scanner</h1>
+            <p>Advanced protection against malicious QR codes</p>
+        </div>
+
+        <div class="app-container">
+            <!-- Scanner Section -->
+            <div class="card">
+                <h2><i class="fas fa-camera"></i> Scan QR Code</h2>
+                
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h3>Upload QR Code Image</h3>
+                    <p>Click to select an image file (PNG, JPG, JPEG)</p>
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="handleFileSelect(event)">
+                </div>
+                
+                <div id="fileInfo" class="file-info" style="display: none;"></div>
+                
+                <div class="controls">
+                    <button class="btn" onclick="scanQRCode()" id="scanBtn" disabled>
+                        <i class="fas fa-search"></i> Scan QR Code
+                    </button>
+                    <button class="btn btn-test" onclick="testConnection()">
+                        <i class="fas fa-bolt"></i> Test Connection
+                    </button>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing QR code for security threats...</p>
+                </div>
+
+                <div id="errorMessage" class="error-message"></div>
+                <div id="successMessage" class="success-message"></div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="card">
+                <h2><i class="fas fa-chart-bar"></i> Analysis Results</h2>
+                
+                <div id="noResult" style="text-align: center; padding: 50px 20px; color: #7f8c8d;">
+                    <i class="fas fa-qrcode" style="font-size: 4em; margin-bottom: 20px; opacity: 0.5;"></i>
+                    <h3 style="margin-bottom: 10px;">No QR Code Scanned</h3>
+                    <p>Upload an image to scan a QR code and see security analysis</p>
+                </div>
+
+                <div id="result" class="result">
+                    <h3 id="resultTitle" style="margin-bottom: 20px; font-size: 1.4em;"></h3>
+                    
+                    <div class="risk-meter">
+                        <h4 style="margin-bottom: 15px;">Risk Assessment</h4>
+                        <div class="risk-level">
+                            <div class="risk-indicator" id="riskIndicator"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.9em; font-weight: 600;">
+                            <span style="color: #27ae60;">Low Risk</span>
+                            <span style="color: #f39c12;">Medium Risk</span>
+                            <span style="color: #e74c3c;">High Risk</span>
+                        </div>
+                    </div>
+                    
+                    <div id="resultDetails" style="margin: 20px 0;"></div>
+                    
+                    <div class="warnings" id="warningsContainer"></div>
+                    
+                    <div id="recommendations" style="margin-top: 25px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Features -->
+        <div class="card">
+            <h2><i class="fas fa-cogs"></i> Tools & History</h2>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                <!-- Test QR Generator -->
+                <div class="test-section">
+                    <h3 style="margin-bottom: 15px;"><i class="fas fa-barcode"></i> Test QR Generator</h3>
+                    <input type="text" class="test-input" id="testQRText" 
+                           placeholder="Enter text or URL for QR code" 
+                           value="https://www.example.com">
+                    <button class="btn" onclick="generateTestQR()" style="width: 100%;">
+                        <i class="fas fa-qrcode"></i> Generate Test QR
+                    </button>
+                    
+                    <div class="generated-qr" id="generatedQRContainer" style="display: none;">
+                        <img id="generatedQR" src="" alt="Generated QR Code">
+                        <p style="margin-top: 15px; font-weight: 500;">Scan this QR code to test the scanner</p>
+                    </div>
+                </div>
+
+                <!-- Scan History -->
+                <div>
+                    <h3 style="margin-bottom: 15px;"><i class="fas fa-history"></i> Recent Scans</h3>
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>Content</th>
+                                <th>Risk</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTable">
+                            <tr>
+                                <td colspan="3" style="text-align: center; color: #7f8c8d; padding: 30px;">
+                                    <i class="fas fa-inbox" style="font-size: 2em; margin-bottom: 10px; display: block;"></i>
+                                    No scans yet
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scanHistory = [];
+        let stats = { safe: 0, warning: 0, danger: 0 };
+
+        // File handling
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const fileInfo = document.getElementById('fileInfo');
+                fileInfo.innerHTML = `<i class="fas fa-file-image"></i> Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                fileInfo.style.display = 'block';
+                document.getElementById('scanBtn').disabled = false;
+                hideMessages();
+            }
+        }
+
+        // Test server connection
+        async function testConnection() {
+            showMessage('Testing server connection...', 'success');
+            
+            try {
+                const response = await fetch('/health');
+                if (!response.ok) throw new Error(`Server error: ${response.status}`);
+                
+                const data = await response.json();
+                showMessage(`✅ ${data.message}`, 'success');
+            } catch (error) {
+                showMessage(`❌ Connection failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Scan QR code
+        async function scanQRCode() {
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files[0]) {
+                showMessage('Please select a file first', 'error');
+                return;
+            }
+
+            showLoading(true);
+            hideMessages();
+            document.getElementById('noResult').style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            
+            try {
+                const response = await fetch('/scan', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    handleScanResult(data);
+                    showMessage('✅ QR code scanned successfully!', 'success');
+                } else {
+                    showMessage(`❌ ${data.error}`, 'error');
+                }
+                
+            } catch (error) {
+                showMessage(`❌ Network error: ${error.message}`, 'error');
+            }
+            
+            showLoading(false);
+        }
+
+        function handleScanResult(data) {
+            const result = data.result;
+            displayResult(result);
+            addToHistory(result);
+            updateStats(result);
+        }
+
+        function displayResult(result) {
+            const resultDiv = document.getElementById('result');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultDetails = document.getElementById('resultDetails');
+            const warningsContainer = document.getElementById('warningsContainer');
+            const recommendations = document.getElementById('recommendations');
+            const riskIndicator = document.getElementById('riskIndicator');
+            
+            // Set risk indicator position (0-100%)
+            const riskPercentage = Math.min(result.risk_score * 10, 100);
+            riskIndicator.style.left = riskPercentage + '%';
+            
+            // Determine status
+            let statusClass, statusIcon, statusText;
+            if (result.is_suspicious) {
+                statusClass = 'suspicious';
+                statusIcon = '🚨';
+                statusText = 'SUSPICIOUS QR CODE';
+                stats.danger++;
+            } else if (result.risk_score > 0) {
+                statusClass = 'warning';
+                statusIcon = '⚠️';
+                statusText = 'CAUTION REQUIRED';
+                stats.warning++;
+            } else {
+                statusClass = 'safe';
+                statusIcon = '✅';
+                statusText = 'SAFE QR CODE';
+                stats.safe++;
+            }
+            
+            // Apply styles and content
+            resultDiv.className = `result ${statusClass}`;
+            resultDiv.style.display = 'block';
+            resultTitle.innerHTML = `${statusIcon} ${statusText}`;
+            
+            // Display details
+            resultDetails.innerHTML = `
+                <div style="background: rgba(255,255,255,0.7); padding: 15px; border-radius: 8px;">
+                    <p><strong>Content:</strong> ${result.data}</p>
+                    <p><strong>Type:</strong> <span style="text-transform: uppercase; font-weight: 600;">${result.type}</span></p>
+                    <p><strong>Confidence:</strong> <span style="text-transform: uppercase; font-weight: 600;">${result.confidence}</span></p>
+                    <p><strong>Risk Score:</strong> <span style="font-weight: 600;">${result.risk_score}/10</span></p>
+                </div>
+            `;
+            
+            // Display warnings
+            warningsContainer.innerHTML = '';
+            if (result.warnings.length > 0) {
+                warningsContainer.innerHTML = '<h4 style="margin-bottom: 15px;"><i class="fas fa-exclamation-triangle"></i> Security Warnings</h4>';
+                result.warnings.forEach(warning => {
+                    const warningElement = document.createElement('div');
+                    warningElement.className = 'warning-item';
+                    warningElement.innerHTML = `
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>${warning}</span>
+                    `;
+                    warningsContainer.appendChild(warningElement);
+                });
+            }
+            
+            // Display recommendations
+            recommendations.innerHTML = '<h4><i class="fas fa-lightbulb"></i> Recommendations</h4>';
+            if (result.is_suspicious) {
+                recommendations.innerHTML += `
+                    <div style="background: rgba(220, 53, 69, 0.1); padding: 15px; border-radius: 8px; margin-top: 10px;">
+                        <p>• 🛑 <strong>DO NOT</strong> proceed with this QR code</p>
+                        <p>• 🔍 Verify the source through official channels</p>
+                        <p>• 🚫 Do not download files or enter credentials</p>
+                        <p>• 📞 Contact the organization directly if unsure</p>
+                    </div>
+                `;
+            } else if (result.risk_score > 0) {
+                recommendations.innerHTML += `
+                    <div style="background: rgba(255, 193, 7, 0.1); padding: 15px; border-radius: 8px; margin-top: 10px;">
+                        <p>• ⚠️ Proceed with caution</p>
+                        <p>• 🔒 Always verify the destination URL</p>
+                        <p>• 📱 Use official apps when possible</p>
+                        <p>• 👀 Check for signs of tampering</p>
+                    </div>
+                `;
+            } else {
+                recommendations.innerHTML += `
+                    <div style="background: rgba(40, 167, 69, 0.1); padding: 15px; border-radius: 8px; margin-top: 10px;">
+                        <p>• ✅ QR code appears legitimate</p>
+                        <p>• 🔒 Always practice good security habits</p>
+                        <p>• 🌐 Verify the website is authentic</p>
+                        <p>• 📱 Keep your apps updated</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Test QR Generation (simulated)
+        function generateTestQR() {
+            const text = document.getElementById('testQRText').value;
+            if (!text) {
+                showMessage('Please enter text for QR code', 'error');
+                return;
+            }
+            
+            // Simulate QR generation (in real app, this would call backend)
+            showMessage('QR code generation would call backend API', 'success');
+            
+            // Simulate analysis
+            const testResult = {
+                data: text,
+                risk_score: text.includes('bit.ly') ? 2 : 0,
+                warnings: text.includes('bit.ly') ? ['URL shortener detected'] : [],
+                is_suspicious: text.includes('bit.ly'),
+                confidence: text.includes('bit.ly') ? 'medium' : 'high',
+                type: 'url'
+            };
+            
+            handleScanResult({ result: testResult });
+        }
+
+        // History management
+        function addToHistory(result) {
+            const historyItem = {
+                id: Date.now(),
+                data: result.data.length > 25 ? result.data.substring(0, 25) + '...' : result.data,
+                risk_score: result.risk_score,
+                status: result.is_suspicious ? 'suspicious' : (result.risk_score > 0 ? 'warning' : 'safe'),
+                timestamp: new Date().toLocaleTimeString()
+            };
+            
+            scanHistory.unshift(historyItem);
+            scanHistory = scanHistory.slice(0, 5); // Keep last 5 scans
+            updateHistoryTable();
+        }
+
+        function updateHistoryTable() {
+            const tbody = document.getElementById('historyTable');
+            
+            if (scanHistory.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #7f8c8d; padding: 30px;">
+                            <i class="fas fa-inbox" style="font-size: 2em; margin-bottom: 10px; display: block;"></i>
+                            No scans yet
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = scanHistory.map(item => `
+                <tr>
+                    <td style="font-weight: 500;">${item.data}</td>
+                    <td>
+                        <span style="font-weight: 600; color: ${item.risk_score === 0 ? '#27ae60' : item.risk_score <= 2 ? '#f39c12' : '#e74c3c'}">
+                            ${item.risk_score}/10
+                        </span>
+                    </td>
+                    <td>
+                        <span class="status-badge status-${item.status}">
+                            ${item.status.toUpperCase()}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateStats(result) {
+            // Update stats display if you add stats section
+            console.log('Stats updated:', stats);
+        }
+
+        // Utility functions
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+            document.getElementById('scanBtn').disabled = show;
+        }
+
+        function showMessage(message, type) {
+            hideMessages();
+            const element = document.getElementById(type === 'error' ? 'errorMessage' : 'successMessage');
+            element.textContent = message;
+            element.style.display = 'block';
+        }
+
+        function hideMessages() {
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateHistoryTable();
+            testConnection(); // Test connection on load
+        });
+    </script>
+</body>
+</html>
